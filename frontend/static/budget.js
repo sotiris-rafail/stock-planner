@@ -133,6 +133,7 @@ function errorDetail(data, fallback) {
     return detail.code === "pro_required" ? `${detail.message} ${t("budget.upgradeHint")}` : detail.message;
   }
   return detail || fallback;
+}
 
 async function api(url, options = {}) {
   const res = await fetch(url, {

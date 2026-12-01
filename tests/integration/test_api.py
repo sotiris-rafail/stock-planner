@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from tests.conftest import VALID_EMAIL, VALID_PASSWORD
+from tests.fixtures_passwords import alt_test_password, wrong_test_password
 
 
 def test_health_config_and_unauth(client):
@@ -37,19 +38,19 @@ def test_auth_login_logout_refresh(client):
     assert client.post("/api/auth/refresh").status_code == 200
     changed = client.post(
         "/api/auth/change-password",
-        json={"current_password": VALID_PASSWORD, "new_password": "Xy1!Zq3#Ab"},
+        json={"current_password": VALID_PASSWORD, "new_password": alt_test_password()},
     )
     assert changed.status_code == 200
     wrong = client.post(
         "/api/auth/change-password",
-        json={"current_password": VALID_PASSWORD, "new_password": "Ab1!Cd3#Ef"},
+        json={"current_password": VALID_PASSWORD, "new_password": VALID_PASSWORD},
     )
     assert wrong.status_code == 401
     client.post("/api/auth/logout")
     assert (
         client.post(
             "/api/auth/login",
-            json={"email": VALID_EMAIL, "password": "Xy1!Zq3#Ab"},
+            json={"email": VALID_EMAIL, "password": alt_test_password()},
         ).status_code
         == 200
     )
@@ -62,7 +63,9 @@ def test_auth_login_logout_refresh(client):
         == 401
     )
     assert client.get("/api/auth/me").json()["authenticated"] is False
-    fail = client.post("/api/auth/login", json={"email": VALID_EMAIL, "password": "Ab1!Cd3#ZZ"})
+    fail = client.post(
+        "/api/auth/login", json={"email": VALID_EMAIL, "password": wrong_test_password()}
+    )
     assert fail.status_code == 401
 
 
@@ -85,10 +88,16 @@ def test_forgot_and_reset(isolated_db, client, monkeypatch):
     token = reset_hash_for(email=VALID_EMAIL, created_at=user["created_at"])
     reset = client.post(
         "/api/auth/reset-password",
-        json={"hash": token, "password": "Xy1!Zq3#Ab"},
+        json={"hash": token, "password": alt_test_password()},
     )
     assert reset.status_code == 200
-    assert client.post("/api/auth/login", json={"email": VALID_EMAIL, "password": "Xy1!Zq3#Ab"}).status_code == 200
+    assert (
+        client.post(
+            "/api/auth/login",
+            json={"email": VALID_EMAIL, "password": alt_test_password()},
+        ).status_code
+        == 200
+    )
 
 
 def test_quote_market_error(client, monkeypatch):

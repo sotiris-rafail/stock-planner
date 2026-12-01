@@ -1,0 +1,30 @@
+# Paste these keys into your config server for app "rich" (staging / test).
+# Names must match application.yml placeholders (flat keys, same as values.yml).
+#
+# Replace placeholders below before saving. Do not commit real secrets.
+
+billing.enabled: "true"
+billing.enforce_paywall: "true"
+billing.default_provider: stripe
+billing.enabled_providers: stripe
+billing.trial_days: "14"
+# Public origin users use in the browser (Checkout success/cancel + Portal return)
+billing.public_url: https://YOUR-STAGING-HOST
+
+entitlements.free.max_budget_plans: "1"
+entitlements.free.max_plan_months: "24"
+entitlements.free.max_watchlist: "10"
+entitlements.pro.max_plan_months: "120"
+entitlements.pro.max_watchlist: "50"
+site.guest_home: pricing
+
+STRIPE_SECRET_KEY: sk_test_REPLACE
+STRIPE_WEBHOOK_SECRET: whsec_REPLACE
+STRIPE_PRICE_MONTHLY: price_REPLACE_MONTHLY
+STRIPE_PRICE_YEARLY: price_REPLACE_YEARLY
+
+# Optional — keep false until implemented
+MOLLIE_CHECKOUT_IMPLEMENTED: "false"
+MOLLIE_WEBHOOK_IMPLEMENTED: "false"
+PAYPAL_CHECKOUT_IMPLEMENTED: "false"
+PAYPAL_WEBHOOK_IMPLEMENTED: "false"

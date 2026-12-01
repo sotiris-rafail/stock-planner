@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from app_logging import archive_completed_months, monthly_archive_name, setup_logging
+from tests.fixtures_passwords import smtp_stub_password
 from mailer import send_monthly_report_email, send_reset_email
 from watchlist import asset_type_label, infer_asset_type, create_watchlist_entry, remove_watchlist_entry, build_watchlist
 
@@ -127,7 +128,13 @@ def test_mailer_smtp_starttls(tmp_path, monkeypatch):
     monkeypatch.setattr("mailer.smtplib.SMTP", lambda *a, **k: smtp)
     monkeypatch.setattr(
         "mailer.smtp_config",
-        lambda: {"host": "smtp.example.com", "from": "a@b.c", "port": 587, "user": "u", "password": "p"},
+        lambda: {
+            "host": "smtp.example.com",
+            "from": "a@b.c",
+            "port": 587,
+            "user": "u",
+            "password": smtp_stub_password(),
+        },
     )
     send_reset_email(to_email="x@y.z", reset_url="http://r", reset_hash="h")
     smtp.starttls.assert_called()

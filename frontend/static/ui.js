@@ -1629,6 +1629,7 @@
       flagBtn.setAttribute("aria-label", t("lang.choose"));
     }
     global.dispatchEvent(new CustomEvent("sbp:lang-change", { detail: { lang: next } }));
+    global.SbpAuth?.ensureStandardNav?.();
   }
 
   function enhancePasswordFields(root = document) {

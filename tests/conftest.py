@@ -10,7 +10,9 @@ BACKEND = ROOT / "backend"
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-VALID_PASSWORD = "Ab1!Cd3#Ef"
+from tests.fixtures_passwords import valid_test_password
+
+VALID_PASSWORD = valid_test_password()
 VALID_EMAIL = "tester@example.com"
 
 

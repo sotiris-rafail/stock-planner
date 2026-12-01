@@ -1,0 +1,37 @@
+# Copy to values.yml (gitignored) for local file provider or merge_local: true.
+# Remote config server values override matching keys when merge_local is enabled.
+
+APP_SECRET_KEY: change-me-before-production
+
+smtp.enabled: false
+export.enabled: true
+delete.enabled: true
+backup.enabled: true
+backup.interval.hours: 24
+backup.keep: 14
+backup.directory: data/backups
+cron_job_silent_stock_refresh: 15
+suggestion.refresh.time: 4
+
+# --- Local without Stripe (pick one) ---
+# Mode A: all Pro limits, no payment — billing.enabled: false, enforce_paywall: false
+# Mode B: real Free/Pro gates — billing.enabled: false, enforce_paywall: true + grant_pro_local.py
+billing.enabled: false
+billing.enforce_paywall: false
+billing.default_provider: stripe
+billing.enabled_providers: stripe
+billing.trial_days: 14
+billing.public_url: http://127.0.0.1:8000
+
+entitlements.free.max_budget_plans: 1
+entitlements.free.max_plan_months: 24
+entitlements.free.max_watchlist: 10
+entitlements.pro.max_plan_months: 120
+entitlements.pro.max_watchlist: 50
+site.guest_home: pricing
+
+# Leave empty until you have Stripe test mode (see docs/local-dev.md)
+STRIPE_SECRET_KEY: ""
+STRIPE_WEBHOOK_SECRET: ""
+STRIPE_PRICE_MONTHLY: ""
+STRIPE_PRICE_YEARLY: ""

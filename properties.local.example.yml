@@ -1,0 +1,18 @@
+# Local development: copy to properties.yml (or merge the provider block).
+# Do not commit real secrets. HTTP block omitted — uses values.yml only.
+
+provider:
+  type: file
+  file: values.yml
+
+# --- Alternative: HTTP + local overrides (Stripe still optional) ---
+# provider:
+#   type: http
+#   url: http://YOUR-CONFIG-HOST:8888/config/rich
+#   token_url: http://YOUR-CONFIG-HOST:8888/auth/token
+#   client_id: "..."
+#   client_secret: "..."
+#   timeout: 15
+#   refresh_seconds: 300
+#   merge_local: true
+#   fallback_file: values.yml

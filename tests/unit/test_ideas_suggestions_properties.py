@@ -13,6 +13,11 @@ from dividend_ideas import (
     build_dividend_ideas,
 )
 from properties import load_property_map, resolve_value
+from tests.fixtures_passwords import (
+    oauth_stub_client_id,
+    oauth_stub_client_secret,
+    oauth_stub_client_secret_short,
+)
 from suggestions import _normalize_currency as sug_norm
 from suggestions import _parse_iso as sug_parse
 from suggestions import _safe_float as sug_float
@@ -133,14 +138,14 @@ def test_properties_file_and_http(tmp_path, monkeypatch):
             "type": "http",
             "url": "https://example.test/p",
             "timeout": 1,
-            "client_id": "u",
-            "client_secret": "p",
+            "client_id": oauth_stub_client_id(),
+            "client_secret": oauth_stub_client_secret_short(),
         },
     )
 
     def fake_fetch(url, *, timeout, headers, token_url="", client_id="", client_secret="", username="", password=""):
         assert url == "https://example.test/p"
-        assert client_id == "u"
+        assert client_id == oauth_stub_client_id()
         return {"FOO": "bar"}
 
     monkeypatch.setattr(props, "_fetch_http_map", fake_fetch)
@@ -222,16 +227,18 @@ def test_properties_http_token_then_fetch():
 
     calls: list[tuple[str, str, dict | None]] = []
 
+    token = "test-access-token"
+
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else None
         calls.append((request.method, str(request.url), body))
         if request.url.path == "/auth/token":
             assert body == {
                 "clientId": "cfg",
-                "clientSecret": "pw",
+                "clientSecret": oauth_stub_client_secret(),
             }
-            return httpx.Response(200, json={"access_token": "secret-token"})
-        assert request.headers.get("Authorization") == "Bearer secret-token"
+            return httpx.Response(200, json={"access_token": token})
+        assert request.headers.get("Authorization") == f"Bearer {token}"
         return httpx.Response(200, json={"APP_SECRET_KEY": "from-web"})
 
     transport = httpx.MockTransport(handler)
@@ -250,7 +257,7 @@ def test_properties_http_token_then_fetch():
             headers={},
             token_url="https://example.test/auth/token",
             client_id="cfg",
-            client_secret="pw",
+            client_secret=oauth_stub_client_secret(),
         )
     finally:
         httpx.Client = original_client
@@ -284,7 +291,7 @@ def test_properties_http_basic_auth():
             timeout=5,
             headers={},
             client_id="cfg",
-            client_secret="pw",
+            client_secret=oauth_stub_client_secret(),
         )
     finally:
         httpx.Client = original_client

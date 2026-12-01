@@ -91,6 +91,8 @@ This document explains **each checklist item** in [release-plan.md](release-plan
 | `tests/integration/test_billing_api.py` | Providers, checkout 503, portal, `auth/me` portal flag |
 | `tests/unit/test_billing_settings.py` | Config resolution |
 
+**Staging with HTTP config server:** [staging-walkthrough.md](staging-walkthrough.md) (add billing keys to server; run `scripts/check_billing_config.py`).
+
 ### 2.7 Still manual (Phase 2 exit)
 
 1. Set `billing.enabled: true` and Stripe keys on **staging** ([billing-config.md](billing-config.md)).

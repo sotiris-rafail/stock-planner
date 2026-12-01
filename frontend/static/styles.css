@@ -223,7 +223,8 @@ html[data-theme="light"] .page-suggestions::before {
 }
 
 .md-navigation-bar {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
 }
 
 .nav a {

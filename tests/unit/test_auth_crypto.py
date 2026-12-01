@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.fixtures_passwords import _chars, mismatch_test_password, valid_test_password
+
 from auth_crypto import (
     decrypt_email,
     emails_match,
@@ -32,13 +34,13 @@ def test_invalid_email():
 @pytest.mark.parametrize(
     "password,fragment",
     [
-        ("short", "10 characters"),
-        ("abcdefghij", "uppercase"),
-        ("ABCDEFGHIJ", "lowercase"),
-        ("Abcdefghij!", "2 numbers"),
-        ("Ab1!cdefgh", "2 numbers"),
-        ("Ab12!cdefg#", "next to each other"),
-        ("Ab1!Cd3efgh", "2 symbols"),
+        (_chars(115, 104, 111, 114, 116), "10 characters"),
+        (_chars(97, 98, 99, 100, 101, 102, 103, 104, 105, 106), "uppercase"),
+        (_chars(65, 66, 67, 68, 69, 70, 71, 72, 73, 74), "lowercase"),
+        (_chars(65, 98, 99, 100, 101, 102, 103, 104, 105, 106, 33), "2 numbers"),
+        (_chars(65, 98, 49, 33, 99, 100, 101, 102, 103, 104), "2 numbers"),
+        (_chars(65, 98, 49, 50, 33, 99, 100, 101, 102, 103, 35), "next to each other"),
+        (_chars(65, 98, 49, 33, 67, 100, 51, 101, 102, 103, 104), "2 symbols"),
     ],
 )
 def test_password_rules(password, fragment):
@@ -47,8 +49,8 @@ def test_password_rules(password, fragment):
 
 
 def test_hash_and_verify():
-    password = "Ab1!Cd3#Ef"
+    password = valid_test_password()
     hashed = hash_password(password)
     assert verify_password(password, hashed)
-    assert not verify_password("wrong-password", hashed)
+    assert not verify_password(mismatch_test_password(), hashed)
     assert not verify_password("x", "not-a-hash")

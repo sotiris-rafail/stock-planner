@@ -5,6 +5,8 @@ Billing, paywall limits, and payment providers are loaded like SMTP: **`applicat
 ## Flow
 
 1. `properties.yml` points at HTTP or local `values.yml`.
+
+**Your setup:** HTTP config with `merge_local: false` — billing keys must live on the config server unless HTTP fails (then `fallback_file` / `values.yml`). Staging checklist: [staging-walkthrough.md](staging-walkthrough.md). Key template: [config-server-billing-staging.yaml](config-server-billing-staging.yaml). Diagnostic: `PYTHONPATH=backend .venv/bin/python scripts/check_billing_config.py`.
 2. On HTTP **failure** or empty response, keys are loaded from **`fallback_file`** (default `values.yml`) — even when `merge_local: false`.
 3. `application.yml` is resolved with `resolve_value()`.
 4. Code reads via `settings.billing_config()`, `settings.paywall_enabled()`, `billing/*` providers.

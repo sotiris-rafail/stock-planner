@@ -71,6 +71,10 @@ Phased checklist from current repo to paid launch. **Phase 0 is done** when the 
 
 ## Next engineering task
 
+**Short horizon (no payments):** follow [moving-forward.md](moving-forward.md) — dogfood → polish → 3–5 beta users.
+
+When beta succeeds:
+
 1. **Phase 1 exit:** recruit 3–5 beta users (manual).
 2. **Phase 2 exit:** staging Stripe + CLI webhooks + full checkout → portal cancel test ([release-steps.md](release-steps.md) §2.7).
 3. **Phase 3:** Postgres, backups, Sentry, rate limits.

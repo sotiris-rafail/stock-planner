@@ -143,30 +143,92 @@
     return PROTECTED_PAGES.has(global.location.pathname);
   }
 
+  /** Guest-visible nav links — same on every page (see updateNav). */
+  const PUBLIC_NAV = [
+    { href: LOGIN_PATH, icon: "login", i18n: "nav.signin", signIn: true },
+    { href: "/plan", icon: "calculate", i18n: "nav.plan", alsoActive: ["/"] },
+    { href: "/pricing", icon: "sell", i18n: "nav.pricing" },
+    { href: "/ideas", icon: "savings", i18n: "nav.ideas" },
+    { href: "/suggestions", icon: "lightbulb", i18n: "nav.suggestions" },
+  ];
+
+  function navText(i18nKey) {
+    return window.SbpI18n?.t(i18nKey) || i18nKey;
+  }
+
+  function linkIsActive(spec) {
+    const path = global.location.pathname;
+    if (spec.signIn) return isLoginPage();
+    if (path === spec.href) return true;
+    return (spec.alsoActive || []).includes(path);
+  }
+
+  const AUTH_NAV_HREFS = new Set(["/home", "/budget", "/progress", "/track", "/notifications", "/account"]);
+
+  function createPublicNavLink(spec) {
+    const link = document.createElement("a");
+    link.href = spec.href;
+    if (spec.signIn) {
+      link.setAttribute("data-nav-signin", "true");
+      link.classList.add("nav-sign-in");
+    }
+    link.classList.toggle("active", linkIsActive(spec));
+    link.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${spec.icon}</span><span data-i18n="${spec.i18n}">${navText(spec.i18n)}</span>`;
+    return link;
+  }
+
+  /** Rebuild guest links on every page — one Sign in, always includes Suggestions. */
+  function ensureStandardNav() {
+    const nav = document.querySelector(".nav");
+    if (!nav) return;
+
+    const authLinks = [];
+    for (const child of [...nav.children]) {
+      if (child.tagName !== "A") continue;
+      const href = child.getAttribute("href") || "";
+      if (child.hasAttribute("data-auth-required") || AUTH_NAV_HREFS.has(href)) {
+        authLinks.push(child);
+        child.remove();
+        continue;
+      }
+      child.remove();
+    }
+
+    const authByHref = new Map(authLinks.map((link) => [link.getAttribute("href"), link]));
+    const authOrder = ["/home", "/budget", "/progress", "/track"];
+    const orderedAuth = [];
+    for (const href of authOrder) {
+      const link = authByHref.get(href);
+      if (link) orderedAuth.push(link);
+    }
+    for (const link of authLinks) {
+      if (!orderedAuth.includes(link)) orderedAuth.push(link);
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (const link of orderedAuth) fragment.appendChild(link);
+    for (const spec of PUBLIC_NAV) fragment.appendChild(createPublicNavLink(spec));
+    nav.appendChild(fragment);
+  }
+
   function updateNav() {
     const nav = document.querySelector(".nav");
     if (!nav) return;
 
-    nav.querySelector("[data-auth-login]")?.remove();
+    ensureStandardNav();
+
     nav.querySelector("[data-auth-logout]")?.remove();
 
     for (const link of nav.querySelectorAll("[data-auth-required]")) {
       link.hidden = !authenticated;
     }
 
-    if (isLoginPage() || authenticated) {
-      return;
+    for (const link of nav.querySelectorAll("[data-nav-signin]")) {
+      link.hidden = authenticated;
     }
-
-    const link = document.createElement("a");
-    link.href = LOGIN_PATH;
-    link.setAttribute("data-auth-login", "true");
-    link.className = "nav-sign-in";
-    const signIn = window.SbpI18n?.t("nav.signin") || "Sign in";
-    link.innerHTML =
-      `<span class="material-symbols-outlined" aria-hidden="true">login</span>${signIn}`;
-    nav.insertBefore(link, nav.firstChild);
   }
+
+  const ensureNavPricing = ensureStandardNav;
 
   function applySavePanels() {
     const savePanels = document.querySelectorAll("[data-auth-save-panel]");
@@ -240,10 +302,21 @@
     clearClientCaches,
     isLoginPage,
     loginUrl,
+    ensureStandardNav,
+    ensureNavPricing,
     get authReady() {
       return authReady;
     },
   };
 
-  document.addEventListener("DOMContentLoaded", initAuth);
+  function onDomReady() {
+    ensureStandardNav();
+    initAuth();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", onDomReady);
+  } else {
+    onDomReady();
+  }
 })(window);
