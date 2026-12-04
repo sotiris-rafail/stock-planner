@@ -65,7 +65,11 @@ export:
 delete:
   enabled: ${delete.enabled}
 
-# Periodic copy of data/portfolio.db.
+# PostgreSQL when DATABASE_URL is set; leave empty for SQLite (data/portfolio.db).
+database:
+  url: ${DATABASE_URL}
+
+# Periodic copy of data/portfolio.db (SQLite only).
 # Values are loaded from backup.enabled, backup.interval.hours, backup.keep, backup.directory.
 backup:
   enabled: ${backup.enabled}
@@ -137,7 +141,8 @@ provider:
 #   merge_local: true
 #   fallback_file: values.yml
 """,
-    "values.yml": """APP_SECRET_KEY: dummy-change-me-before-production
+    "values.yml": """DATABASE_URL:
+APP_SECRET_KEY: dummy-change-me-before-production
 SMTP_HOST: smtp.example.com
 SMTP_PORT: 587
 SMTP_FROM: noreply@example.com
@@ -555,3 +560,17 @@ def suggestion_refresh_hours() -> int:
     if hours <= 0:
         return DEFAULT_SUGGESTION_REFRESH_HOURS
     return hours
+
+
+def database_url() -> str:
+    """Postgres connection URL; empty means SQLite file data/portfolio.db."""
+    import os
+
+    data = _application_data()
+    block = data.get("database") if isinstance(data.get("database"), dict) else {}
+    raw = (block or {}).get("url")
+    if raw is None or raw == "" or (isinstance(raw, str) and raw.startswith("${")):
+        raw = data.get("database.url")
+    if raw is None or raw == "" or (isinstance(raw, str) and raw.startswith("${")):
+        raw = os.environ.get("DATABASE_URL", "")
+    return str(raw or "").strip()

@@ -68,9 +68,10 @@ def list_backup_files() -> list[dict[str, object]]:
 
 
 def backup_status() -> dict[str, object]:
+    from database import database_backend, uses_postgres
     from settings import backup_directory, backup_enabled, backup_interval_hours
 
-    enabled = backup_enabled()
+    enabled = backup_enabled() and not uses_postgres()
     newest = _backup_files(backup_directory())
     last_at = _last_at
     if last_at is None and newest:
@@ -84,7 +85,8 @@ def backup_status() -> dict[str, object]:
         "backup_interval_hours": backup_interval_hours(),
         "last_backup_at": last_at.isoformat() if last_at else None,
         "backup_error": _last_error,
-        "backup_whole_database": True,
+        "backup_whole_database": not uses_postgres(),
+        "database_backend": database_backend(),
     }
 
 
@@ -128,6 +130,7 @@ def maybe_initial_database_backup() -> Path | None:
 
 
 def run_due_database_backup(*, force: bool = False) -> Path | None:
+    from database import uses_postgres
     from db import DB_PATH, create_database_backup
     from settings import (
         backup_directory,
@@ -136,6 +139,11 @@ def run_due_database_backup(*, force: bool = False) -> Path | None:
         backup_keep,
     )
 
+    if uses_postgres():
+        logger.info(
+            "Skipping file database backup (PostgreSQL); use provider snapshots"
+        )
+        return None
     if not force and not backup_enabled():
         return None
     if not DB_PATH.exists():

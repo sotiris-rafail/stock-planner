@@ -1,79 +1,56 @@
-"""SQLite persistence for buys, sells, and FIFO lot reductions."""
+"""Persistence for buys, sells, and FIFO lot reductions (SQLite or PostgreSQL)."""
 
 from __future__ import annotations
 
 import sqlite3
-import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DB_PATH = DATA_DIR / "portfolio.db"
+from database import (
+    DATA_DIR,
+    DB_PATH,
+    DbConnection,
+    IntegrityError,
+    _connect,
+    close_db,
+    table_columns as _table_columns,
+    uses_postgres,
+)
 
-_DB_LOCK = threading.RLock()
-_DB_CONN: sqlite3.Connection | None = None
-
-
-def _open_conn() -> sqlite3.Connection:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(DB_PATH), check_same_thread=False, timeout=30)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
-
-
-def _get_conn() -> sqlite3.Connection:
-    global _DB_CONN
-    if _DB_CONN is None:
-        _DB_CONN = _open_conn()
-    return _DB_CONN
-
-
-@contextmanager
-def _connect() -> Iterator[sqlite3.Connection]:
-    """Reuse one SQLite connection so each request does not leak a file descriptor."""
-    global _DB_CONN
-    with _DB_LOCK:
-        try:
-            conn = _get_conn()
-            yield conn
-            conn.commit()
-        except Exception:
-            if _DB_CONN is not None:
-                try:
-                    _DB_CONN.rollback()
-                except Exception:
-                    pass
-            raise
+__all__ = [
+    "DATA_DIR",
+    "DB_PATH",
+    "close_db",
+    "create_database_backup",
+    "init_db",
+    "restore_database_from",
+]
 
 
 def create_database_backup(dest: Path) -> Path:
     """Copy the live SQLite file to dest using the online backup API."""
+    if uses_postgres():
+        raise RuntimeError(
+            "File backups apply only to SQLite; use your PostgreSQL provider snapshots"
+        )
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         dest.unlink()
-    with _connect() as source:
-        target = sqlite3.connect(str(dest))
-        try:
-            source.backup(target)
-        finally:
-            target.close()
+    src = sqlite3.connect(str(DB_PATH))
+    target = sqlite3.connect(str(dest))
+    try:
+        src.backup(target)
+    finally:
+        target.close()
+        src.close()
     return dest
-
-
-def close_db() -> None:
-    global _DB_CONN
-    with _DB_LOCK:
-        if _DB_CONN is not None:
-            _DB_CONN.close()
-            _DB_CONN = None
 
 
 def restore_database_from(source: Path) -> None:
     """Replace the live SQLite file with a backup copy, then reopen it."""
+    if uses_postgres():
+        raise RuntimeError("Restore from .db backups applies only to SQLite")
     source = Path(source)
     if not source.is_file():
         raise FileNotFoundError(str(source))
@@ -91,13 +68,17 @@ def restore_database_from(source: Path) -> None:
     init_db()
 
 
-def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
-    rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return {row["name"] for row in rows}
-
-
 def init_db() -> None:
     with _connect() as conn:
+        if uses_postgres():
+            from db_schema_postgres import init_postgres_schema
+
+            init_postgres_schema(conn)
+            return
+        _init_sqlite_schema(conn)
+
+
+def _init_sqlite_schema(conn: DbConnection) -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -268,7 +249,7 @@ def init_db() -> None:
         )
 
 
-def _migrate_user_scope(conn: sqlite3.Connection) -> None:
+def _migrate_user_scope(conn: DbConnection) -> None:
     for table in ("purchases", "sales"):
         columns = _table_columns(conn, table)
         if "user_id" not in columns:
@@ -1000,7 +981,7 @@ def add_watchlist_item(
                 ),
             )
             item_id = cur.lastrowid
-        except sqlite3.IntegrityError as exc:
+        except IntegrityError as exc:
             raise ValueError(f"{sym} is already on your watchlist") from exc
     row = get_watchlist_item(item_id, user_id=user_id)
     if not row:
@@ -1123,9 +1104,7 @@ def list_sale_lot_allocations(*, user_id: int) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def _insert_budget_plan_items(
-    conn: sqlite3.Connection, plan_id: int, items: list[dict]
-) -> None:
+def _insert_budget_plan_items(conn: DbConnection, plan_id: int, items: list[dict]) -> None:
     conn.executemany(
         """
         INSERT INTO budget_plan_items

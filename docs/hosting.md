@@ -1,37 +1,50 @@
 # Hosting & data store (Pro SaaS)
 
-Decision for Phase 0 — implement before marketing to paying users at scale.
-
 ## Recommendation
 
 | Environment | Database | Rationale |
 |-------------|----------|-----------|
-| **Local / self-host** (current) | SQLite in `data/portfolio.db` | Simple, matches README and tests |
-| **Staging SaaS** | Managed **PostgreSQL** | Same code path as production |
-| **Production SaaS** | Managed **PostgreSQL** | Concurrent users, backups, no single-file lock issues |
-
-**Do not** run multi-tenant paid hosting on SQLite long term.
+| **Local / self-host** | SQLite (`data/portfolio.db`) | Simple, default when `DATABASE_URL` is unset |
+| **Staging / production SaaS** | **PostgreSQL** via `DATABASE_URL` | Concurrent users, provider backups |
+| **SQLite long term on multi-tenant paid hosting** | Avoid | Single-file locking and backup limits |
 
 ## Target architecture (v1 SaaS)
 
 ```text
 Browser → HTTPS → App (uvicorn/gunicorn, 2+ workers)
-                  → PostgreSQL
+                  → PostgreSQL (when DATABASE_URL is set)
+                  → SQLite file (when DATABASE_URL is empty)
                   → Stripe webhooks
                   → SMTP (monthly reports)
-                  → External config (existing properties HTTP) + secrets in env
+                  → External config (properties HTTP) + secrets in env
 ```
 
-- **Backups:** Daily automated DB snapshot; retention 30 days; test restore quarterly.
-- **Secrets:** `STRIPE_*`, `APP_SECRET_KEY`, SMTP in env or properties server — never in git.
-- **Static frontend:** Served by FastAPI (current) or CDN in front; either is fine for v1.
+- **Backups:** SQLite → optional file backups; Postgres → provider snapshots (daily, test restore quarterly).
+- **Secrets:** `DATABASE_URL`, `STRIPE_*`, `APP_SECRET_KEY`, SMTP in env or properties server — never in git.
+- **Static frontend:** Served by FastAPI (current) or CDN in front.
 
-## Migration path from SQLite
+## Current repo status
 
-1. Introduce `DATABASE_URL` in settings; if unset, keep SQLite (dev/self-host).
-2. Use SQL compatible with both where possible, or Alembic migrations for Postgres-only deploy.
-3. One-off import script: SQLite → Postgres for your own data before cutover.
+PostgreSQL is **supported**. The connection layer is `backend/database.py`; schema init runs on startup via `init_db()` in `backend/db.py`.
+
+- Leave `DATABASE_URL` empty → SQLite (local dev, tests).
+- Set `DATABASE_URL` → pooled Postgres (`psycopg`).
+
+See [database.md](database.md) for Cloudflare notes and URI examples.
+
+## Operator checklist (Postgres)
+
+| Step | Action |
+|------|--------|
+| 1 | Create a Postgres database (Cloudflare partner DB, Neon, Supabase, etc.) and a dedicated user. |
+| 2 | Set `DATABASE_URL` in env or config server — never commit it. |
+| 3 | Deploy the app; `init_db()` creates tables on first start. |
+| 4 | Optional: migrate existing SQLite data (manual / pgloader — no bundled importer yet). |
+| 5 | Restart workers; verify `/api/health` shows `database_backend: postgres`, then login and budget flows. |
+| 6 | Enable automated backups on the provider. |
+| 7 | Do not point production at both SQLite and Postgres. |
 
 ## Related
 
+- [Database configuration](database.md)
 - [Release plan](release-plan.md) Phase 3

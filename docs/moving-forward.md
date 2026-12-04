@@ -112,6 +112,7 @@ If beta fails: improve the loop (Budget matching, UX, help text) — **not** pay
 | Guest nav + help clarity | Multi-provider checkout UI |
 | 3–5 beta users | Production Postgres unless you host multi-user SaaS |
 | `docs/beta-feedback` style notes | Sentry, rate limits at scale |
+| [monitoring-current-phase.md](monitoring-current-phase.md) (daily/weekly checks) | Full Phase 3 observability |
 | Local file config (`values.yml`) | HTTP config server secrets until deploy |
 
 ---

@@ -18,11 +18,15 @@ VALID_EMAIL = "tester@example.com"
 
 @pytest.fixture
 def isolated_db(tmp_path, monkeypatch):
+    import database
     import db
 
     db.close_db()
+    path = tmp_path / "portfolio.db"
+    monkeypatch.setattr(database, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(database, "DB_PATH", path)
     monkeypatch.setattr(db, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "portfolio.db")
+    monkeypatch.setattr(db, "DB_PATH", path)
     db.init_db()
     from live_cache import clear_memory_cache
 

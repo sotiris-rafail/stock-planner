@@ -384,9 +384,12 @@ class SellRequest(BaseModel):
 
 @app.get("/api/health")
 def health():
+    from database import database_backend
+
     status = quote_status()
     return {
         "status": "ok",
+        "database_backend": database_backend(),
         "smtp_enabled": smtp_enabled(),
         **status,
         **backup_status(),

@@ -1,5 +1,8 @@
 secret_key: ${APP_SECRET_KEY}
 
+database:
+  url: ${DATABASE_URL}
+
 cron_job: ${cron_job_silent_stock_refresh}
 suggestion_refresh: ${suggestion.refresh.time}
 

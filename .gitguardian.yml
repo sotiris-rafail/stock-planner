@@ -1,0 +1,3 @@
+# GitGuardian / ggshield — test credentials are synthetic (see tests/fixtures_passwords.py).
+paths-ignore:
+  - tests/**
